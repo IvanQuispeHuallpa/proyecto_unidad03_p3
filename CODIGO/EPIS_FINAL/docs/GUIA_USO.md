@@ -1,6 +1,6 @@
 # Guia de uso — Sistema EPIS
 
-Sistema de gestion academica modular. 4 proyectos Spring Boot + 1 app de escritorio Python.
+Sistema de gestion academica modular. 4 proyectos Spring Boot + 2 apps de escritorio (Python prototipo + Java plantilla).
 
 ---
 
@@ -11,8 +11,9 @@ Sistema de gestion academica modular. 4 proyectos Spring Boot + 1 app de escrito
 | Java | 17+ (JDK) |
 | MySQL | 8.0+ (o MariaDB 10.4+) |
 | Maven | 3.9+ (o usar `mvnw.cmd` incluido) |
-| Python | 3.10+ |
-| libreria `requests` | `pip install requests` |
+| Python (solo prototipo) | 3.10+ |
+| libreria `requests` (solo prototipo) | `pip install requests` |
+| Java desktop | **0 dependencias externas** — solo JDK |
 
 ### Puertos
 
@@ -22,6 +23,7 @@ Sistema de gestion academica modular. 4 proyectos Spring Boot + 1 app de escrito
 | Objetos Microservice | 8088 | No |
 | EPIS Data API (api-rest) | 8089 | Si |
 | Users API (api-usuarios) | 8091 | Si |
+| Desktop apps (Python/Java) | — | — (consumen Users API via HTTPS) |
 
 ---
 
@@ -96,7 +98,7 @@ Abrir: [http://localhost:8088](http://localhost:8088)
 
 Tambien se accede desde el sidebar del monolith (iframe) en [http://localhost:8087/objetos-embed](http://localhost:8087/objetos-embed)
 
-### Admin Desktop (Python/Tkinter)
+### Admin Desktop — Python (prototipo)
 
 ```powershell
 cd EPIS_FINAL\admin-desktop
@@ -107,10 +109,21 @@ O doble clic en `admin.bat`.
 
 App de escritorio para administrar usuarios. Consume Users API (HTTPS).
 
-Requiere `requests`:
+Requiere:
 ```powershell
 pip install requests
 ```
+
+### Admin Desktop — Java (plantilla)
+
+```powershell
+cd EPIS_FINAL\admin-desktop-java
+mvnw.cmd package -q
+java -jar target\admin-desktop-java-1.0.0.jar
+```
+
+App Swing nativa (0 dependencias externas). Sigue el patrón de `references/App_Desktop_API/`:
+HttpClient nativo, regex JSON, SwingWorker, JTable.
 
 ---
 
@@ -124,7 +137,7 @@ Cualquier orden funciona. Solo la BD debe estar creada primero.
 3. api-rest (8089)
 4. objetos-microservice (8088)
 5. EPIS Monolith (8087)
-6. admin-desktop (Python)
+6. admin-desktop (Python y/o Java)
 ```
 
 ---
@@ -256,28 +269,35 @@ if r.status_code == 200:
 
 ---
 
-## 8. Admin Desktop (Python)
+## 8. Admin Desktop
 
-App de escritorio para gestion de usuarios (alternativa al modulo admin del monolith).
+Dos implementaciones de la misma app de gestion de usuarios (alternativa al modulo admin del monolith). Ambas consumen Users API (`api-usuarios:8091`).
 
-### Funcionalidades
-
-- Login contra Users API
-- Listar usuarios (tabla con todos los campos)
-- Crear usuario (con validacion de datos)
-- Editar usuario
-- Eliminar usuario
-- Activar/desactivar acceso
-- Refrescar lista
-
-### Ejecutar
+### Python (prototipo)
 
 ```powershell
 cd EPIS_FINAL\admin-desktop
 python main.py
 ```
-
 O doble clic en `admin.bat`.
+
+### Java (plantilla)
+
+```powershell
+cd EPIS_FINAL\admin-desktop-java
+mvnw.cmd package -q
+java -jar target\admin-desktop-java-1.0.0.jar
+```
+
+### Funcionalidades (ambas)
+
+- Login contra Users API (`POST /api/usuarios/authenticate`)
+- Listar usuarios en tabla
+- Crear usuario (con validacion de datos)
+- Editar usuario
+- Eliminar usuario
+- Activar/desactivar acceso
+- Refrescar lista
 
 ---
 

@@ -187,20 +187,6 @@ public class ObjetoController {
         return "historial/lista";
     }
 
-    // --- LOGIN ---
-
-    @GetMapping("/login")
-    public String login(@RequestParam(required = false) String error, @RequestParam(required = false) String logout, Model model) {
-        if (Boolean.TRUE.toString().equals(error)) model.addAttribute("error", true);
-        if (Boolean.TRUE.toString().equals(logout)) model.addAttribute("logout", true);
-        return "login";
-    }
-
-    @GetMapping("/acceso-denegado")
-    public String accesoDenegado() {
-        return "acceso-denegado";
-    }
-
     // --- HELPERS ---
 
     private void cargarCatalogos(Model model) {

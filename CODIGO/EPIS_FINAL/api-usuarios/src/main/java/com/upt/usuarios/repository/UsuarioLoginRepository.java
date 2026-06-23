@@ -9,6 +9,4 @@ public interface UsuarioLoginRepository extends JpaRepository<UsuarioLogin, Long
     Optional<UsuarioLogin> findByUsername(String username);
 
     boolean existsByUsername(String username);
-
-    boolean existsByUsernameAndIdLoginNot(String username, Long idLogin);
 }
