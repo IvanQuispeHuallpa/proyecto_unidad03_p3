@@ -1,0 +1,8 @@
+com\upt\usuarios\repository\UsuarioRepository.class
+com\upt\usuarios\service\UsuarioService.class
+com\upt\usuarios\UsuariosApplication.class
+com\upt\usuarios\config\SecurityConfig.class
+com\upt\usuarios\model\Usuario.class
+com\upt\usuarios\model\UsuarioLogin.class
+com\upt\usuarios\repository\UsuarioLoginRepository.class
+com\upt\usuarios\controller\UsuarioRestController.class

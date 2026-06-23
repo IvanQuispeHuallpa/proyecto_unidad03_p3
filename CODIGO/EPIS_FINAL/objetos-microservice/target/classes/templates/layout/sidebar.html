@@ -1,0 +1,17 @@
+<aside class="sidebar" xmlns:th="http://www.thymeleaf.org" th:fragment="sidebar">
+    <div class="sidebar-brand">
+        <strong>OBJETOS</strong>
+        <span>Perdidos</span>
+    </div>
+    <a th:href="@{/objetos}">Listado general</a>
+    <a th:href="@{/objetos/nuevo}">Reportar objeto</a>
+    <a th:href="@{/objetos/pendientes}" sec:authorize="hasAnyRole('ADMIN','DOCENTE','TUTOR')">Pendientes</a>
+    <a th:href="@{/entregas}" sec:authorize="hasAnyRole('ADMIN','DOCENTE','TUTOR')">Entregas</a>
+    <a th:href="@{/historial}" sec:authorize="hasAnyRole('ADMIN','DOCENTE','TUTOR')">Historial</a>
+
+    <div class="nav-spacer"></div>
+
+    <form th:action="@{/logout}" method="post">
+        <button class="logout-link" type="submit">Cerrar sesion</button>
+    </form>
+</aside>

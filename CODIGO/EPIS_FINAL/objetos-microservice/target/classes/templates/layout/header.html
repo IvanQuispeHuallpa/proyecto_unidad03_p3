@@ -1,0 +1,13 @@
+<header class="topbar" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:fragment="header">
+    <div class="brand">
+        <strong>EPIS</strong>
+        <span>Objetos Perdidos</span>
+    </div>
+    <div class="topbar-actions">
+        <div class="user-chip" th:if="${usuarioActual != null}">
+            <span th:text="${usuarioActual.nombreCompleto}">Usuario</span>
+            <span class="badge badge-role" th:text="${usuarioActual.rolEtiqueta}">Rol</span>
+        </div>
+        <a th:href="@{/objetos}" class="btn btn-light" style="padding:6px 12px;font-size:13px">Objetos</a>
+    </div>
+</header>

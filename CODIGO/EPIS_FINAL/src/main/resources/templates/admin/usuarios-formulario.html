@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${modo == 'editar'} ? 'Editar usuario' : 'Nuevo usuario'">Usuario - EPIS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .input-valid {
+            border-color: #10b981 !important;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15) !important;
+        }
+        body.theme-admin .form input.input-invalid,
+        body.theme-admin .form select.input-invalid,
+        body.theme-admin .form textarea.input-invalid {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+        }
+        .field-error {
+            min-height: 18px;
+            margin-top: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .btn-loading {
+            position: relative;
+            color: transparent !important;
+            pointer-events: none;
+        }
+        .btn-loading::after {
+            content: "";
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            margin: auto;
+            border: 2px solid transparent;
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: button-loading-spinner 0.6s linear infinite;
+        }
+        @keyframes button-loading-spinner {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .shake-element {
+            animation: shake 0.4s ease-in-out;
+        }
+        /* Password Field Inline Styling overrides */
+        .password-field {
+            display: flex !important;
+            align-items: stretch !important;
+            width: 100% !important;
+        }
+        .password-field input {
+            flex: 1 !important;
+            border-top-right-radius: 0 !important;
+            border-bottom-right-radius: 0 !important;
+            border-right: 0 !important;
+        }
+        .password-toggle {
+            width: 46px !important;
+            background: #ffffff !important;
+            border: 1px solid #b8c4d4 !important;
+            border-left: 0 !important;
+            border-top-right-radius: 6px !important;
+            border-bottom-right-radius: 6px !important;
+            color: var(--upt-primary) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            cursor: pointer !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            transition: all 0.2s ease !important;
+            margin: 0 !important;
+        }
+        .password-toggle:hover {
+            background: #f3f4f6 !important;
+        }
+        html[data-theme="dark"] .password-toggle {
+            background: #08111f !important;
+            border-color: #64748b !important;
+            color: #cbd5e1 !important;
+        }
+        html[data-theme="dark"] .password-toggle:hover {
+            background: #1e293b !important;
+        }
+        .password-toggle svg {
+            width: 20px !important;
+            height: 20px !important;
+            fill: currentColor !important;
+            pointer-events: none !important;
+        }
+        .password-toggle .eye-closed {
+            display: none !important;
+        }
+        .password-toggle[aria-pressed="true"] .eye-open {
+            display: none !important;
+        }
+        .password-toggle[aria-pressed="true"] .eye-closed {
+            display: block !important;
+        }
+    </style>
+</head>
+<body class="theme-admin">
+<div th:replace="layout/header :: header"></div>
+<div class="app-shell">
+    <div th:replace="layout/sidebar :: sidebar"></div>
+    <main class="content">
+        <section class="page-hero">
+            <div>
+                <span class="eyebrow">Administración</span>
+                <h1 th:text="${modo == 'editar'} ? 'Editar usuario' : 'Nuevo usuario'">Usuario</h1>
+                <p>Complete los datos del usuario y su acceso institucional.</p>
+            </div>
+            <a class="btn" th:href="@{/admin/usuarios}" style="background:rgba(255,255,255,.15);color:white">↩ Volver</a>
+        </section>
+
+        <div id="clientError" class="message message-error" style="display:none">Datos incorrectos. Revise los datos ingresados.</div>
+        <div id="serverError" class="message message-error" th:if="${error}" th:text="${error}">Datos incorrectos. Revise los datos ingresados.</div>
+
+        <div class="card">
+            <form id="usuarioForm" class="form" th:object="${usuario}" th:action="@{${formAction}}" method="post" novalidate>
+                <div class="grid grid-2">
+                    <div>
+                        <label>Nombres</label>
+                        <input th:field="*{nombre}" minlength="2" maxlength="50" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" title="Solo letras y espacios" required autocomplete="off">
+                        <p class="field-error" data-error-for="nombre"></p>
+                    </div>
+                    <div>
+                        <label>Apellidos</label>
+                        <input th:field="*{apellidos}" minlength="2" maxlength="80" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" title="Solo letras y espacios" required autocomplete="off">
+                        <p class="field-error" data-error-for="apellidos"></p>
+                    </div>
+                </div>
+                <div class="grid grid-2">
+                    <div>
+                        <label>Rol</label>
+                        <select id="selectRol" th:field="*{tipoUsuario}" required onchange="toggleCodigoAlumno()">
+                            <option value="ADMIN">Administrador</option>
+                            <option value="TUTOR">Tutor</option>
+                            <option value="DOCENTE">Docente</option>
+                            <option value="ALUMNO">Alumno</option>
+                        </select>
+                    </div>
+                    <div id="divCodigoAlumno">
+                        <label>Código alumno</label>
+                        <input th:field="*{codigoAlumno}" placeholder="Solo para alumnos" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Debe tener exactamente 10 números" autocomplete="off">
+                        <p class="field-error" data-error-for="codigoAlumno"></p>
+                    </div>
+                </div>
+                <div class="grid grid-3">
+                    <div>
+                        <label>Documento (DNI)</label>
+                        <input th:field="*{documento}" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" title="El DNI debe tener exactamente 8 números" required autocomplete="off">
+                        <p class="field-error" data-error-for="documento"></p>
+                    </div>
+                    <div>
+                        <label>Teléfono</label>
+                        <input th:field="*{telefono}" inputmode="numeric" maxlength="9" pattern="[0-9]{9}" title="El teléfono debe tener exactamente 9 números" required autocomplete="off">
+                        <p class="field-error" data-error-for="telefono"></p>
+                    </div>
+                    <div>
+                        <label>Email institucional de Google</label>
+                        <input type="text" th:field="*{email}" placeholder="usuario@virtual.upt.pe" pattern="[A-Za-z0-9._%+-]+@virtual\.upt\.pe" title="Debe ser usuario@virtual.upt.pe" required autocomplete="off">
+                        <p class="field-error" data-error-for="email"></p>
+                    </div>
+                </div>
+                <div class="grid grid-2">
+                    <div>
+                        <label>Correo de acceso <span id="syncLink" style="font-size: 11px; font-weight: normal; cursor: pointer; color: var(--upt-secondary); display: none; margin-left: 8px;">(🔄 Sincronizar con email)</span></label>
+                        <input name="username" th:value="${username != null ? username : (usuario.login != null ? usuario.login.username : usuario.email)}" placeholder="usuario@virtual.upt.pe" pattern="[A-Za-z0-9._%+-]+@virtual\.upt\.pe" title="Debe ser usuario@virtual.upt.pe" required autocomplete="off">
+                        <p class="field-error" data-error-for="username"></p>
+                    </div>
+                    <div>
+                        <label th:text="${modo == 'editar'} ? 'Nueva contraseña (opcional)' : 'Contraseña'">Contraseña</label>
+                        <div class="password-field">
+                            <input type="password" name="password" id="password" th:required="${modo == 'nuevo'}" minlength="8" placeholder="Ingrese una contraseña segura" autocomplete="new-password">
+                            <button type="button" class="password-toggle" onclick="togglePasswordVisibility('password', this)" aria-pressed="false" aria-label="Mostrar contraseña">
+                                <svg class="eye-open" viewBox="0 0 24 24" style="width:20px;height:20px;fill:currentColor;"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                                <svg class="eye-closed" viewBox="0 0 24 24" style="width:20px;height:20px;fill:currentColor;"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.82l2.92 2.92c1.51-1.26 2.7-2.89 3.44-4.74-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 2.2 0 4.27-.61 6.04-1.66l.46.46L20.73 22l1.27-1.27L3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.17c0-1.66-1.34-3-3-3l-.17.02z"/></svg>
+                            </button>
+                        </div>
+                        <p class="field-error" data-error-for="password"></p>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button id="btnSubmit" class="btn" type="submit">Guardar</button>
+                    <a class="btn btn-secondary" th:href="@{/admin/usuarios}">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+<div th:replace="layout/footer :: footer"></div>
+<script th:src="@{/js/app.js}"></script>
+<script>
+var form = document.getElementById('usuarioForm');
+var selectRol = document.getElementById('selectRol');
+var clientError = document.getElementById('clientError');
+var serverError = document.getElementById('serverError');
+var syncLink = document.getElementById('syncLink');
+var validationStarted = false;
+var syncUsername = true;
+
+var textoRegex = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/;
+var emailRegex = /^[A-Za-z0-9._%+-]+@virtual\.upt\.pe$/;
+
+function getField(name) {
+  return document.querySelector('[name="' + name + '"]');
+}
+
+function setError(input, message) {
+  input.classList.remove('input-valid');
+  input.classList.add('input-invalid');
+  input.setAttribute('aria-invalid', 'true');
+  var error = document.querySelector('[data-error-for="' + input.name + '"]');
+  if (error) {
+    error.textContent = message;
+    error.style.color = '#dc2626';
+    error.style.fontWeight = '700';
+  }
+}
+
+function setValid(input) {
+  input.classList.remove('input-invalid');
+  if (input.value.trim() !== '') {
+    input.classList.add('input-valid');
+  } else {
+    input.classList.remove('input-valid');
+  }
+  input.removeAttribute('aria-invalid');
+  var error = document.querySelector('[data-error-for="' + input.name + '"]');
+  if (error) {
+    error.textContent = '';
+  }
+}
+
+function clearError(input) {
+  input.classList.remove('input-invalid');
+  input.classList.remove('input-valid');
+  input.removeAttribute('aria-invalid');
+  var error = document.querySelector('[data-error-for="' + input.name + '"]');
+  if (error) {
+    error.textContent = '';
+  }
+}
+
+function hideServerError() {
+  if (serverError) {
+    serverError.style.display = 'none';
+  }
+}
+
+function showClientError() {
+  if (clientError) {
+    clientError.style.display = 'block';
+  }
+}
+
+function hideClientError() {
+  if (clientError) {
+    clientError.style.display = 'none';
+  }
+}
+
+function updateClientError() {
+  if (document.querySelector('.input-invalid')) {
+    showClientError();
+  } else {
+    hideClientError();
+  }
+}
+
+function togglePasswordVisibility(id, btn) {
+  var input = document.getElementById(id);
+  if (!input) return;
+  if (input.type === 'password') {
+    input.type = 'text';
+    btn.setAttribute('aria-pressed', 'true');
+    btn.setAttribute('aria-label', 'Ocultar contraseña');
+  } else {
+    input.type = 'password';
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', 'Mostrar contraseña');
+  }
+}
+
+function formatTitleCase(str) {
+  return str.trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .split(' ')
+    .map(function(word) {
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(' ');
+}
+
+function restrictInputToRegex(input, regex, replacer) {
+  if (!input) return;
+  input.addEventListener('keypress', function(e) {
+    var char = e.key;
+    if (char.length > 1) return; // Permitir teclas especiales como Backspace
+    if (!regex.test(char)) {
+      e.preventDefault();
+    }
+  });
+  input.addEventListener('input', function() {
+    this.value = this.value.replace(replacer, '');
+  });
+}
+
+function validateField(input) {
+  var value = input.value.trim();
+  var rol = selectRol.value;
+
+  if (input.name === 'nombre') {
+    if (!value) {
+      setError(input, 'El nombre es obligatorio.');
+      return false;
+    }
+    if (value.length < 2) {
+      setError(input, 'El nombre debe tener al menos 2 letras.');
+      return false;
+    }
+    if (!textoRegex.test(value)) {
+      setError(input, 'El nombre solo puede contener letras y espacios.');
+      return false;
+    }
+  }
+
+  if (input.name === 'apellidos') {
+    if (!value) {
+      setError(input, 'Los apellidos son obligatorios.');
+      return false;
+    }
+    if (value.length < 2) {
+      setError(input, 'Los apellidos deben tener al menos 2 letras.');
+      return false;
+    }
+    if (!textoRegex.test(value)) {
+      setError(input, 'Los apellidos solo pueden contener letras y espacios.');
+      return false;
+    }
+  }
+
+  if (input.name === 'codigoAlumno') {
+    if (rol === 'ALUMNO') {
+      if (!value) {
+        setError(input, 'El código de alumno es obligatorio.');
+        return false;
+      }
+      if (!/^\d{10}$/.test(value)) {
+        setError(input, 'El código de alumno debe tener exactamente 10 dígitos.');
+        return false;
+      }
+    }
+  }
+
+  if (input.name === 'documento') {
+    if (!value) {
+      setError(input, 'El DNI/Documento es obligatorio.');
+      return false;
+    }
+    if (!/^\d{8}$/.test(value)) {
+      setError(input, 'El DNI debe tener exactamente 8 dígitos.');
+      return false;
+    }
+  }
+
+  if (input.name === 'telefono') {
+    if (!value) {
+      setError(input, 'El teléfono es obligatorio.');
+      return false;
+    }
+    if (!/^\d{9}$/.test(value)) {
+      setError(input, 'El teléfono debe tener exactamente 9 dígitos.');
+      return false;
+    }
+  }
+
+  if (input.name === 'email') {
+    if (!value) {
+      setError(input, 'El email institucional es obligatorio.');
+      return false;
+    }
+    if (!emailRegex.test(value)) {
+      setError(input, 'El email debe tener el formato usuario@virtual.upt.pe.');
+      return false;
+    }
+  }
+
+  if (input.name === 'username') {
+    if (!value) {
+      setError(input, 'El correo de acceso es obligatorio.');
+      return false;
+    }
+    if (!emailRegex.test(value)) {
+      setError(input, 'El correo de acceso debe tener el formato usuario@virtual.upt.pe.');
+      return false;
+    }
+  }
+
+  if (input.name === 'password') {
+    if (input.required && !value) {
+      setError(input, 'La contraseña es obligatoria.');
+      return false;
+    }
+    if (value && value.length < 8) {
+      setError(input, 'La contraseña debe tener al menos 8 caracteres.');
+      return false;
+    }
+  }
+
+  setValid(input);
+  return true;
+}
+
+function toggleCodigoAlumno() {
+  var div = document.getElementById('divCodigoAlumno');
+  var input = getField('codigoAlumno');
+  if (!div || !input) return;
+
+  if (selectRol.value === 'ALUMNO') {
+    div.style.display = 'block';
+    input.required = true;
+  } else {
+    div.style.display = 'none';
+    input.required = false;
+    input.value = '';
+    clearError(input);
+  }
+}
+
+function validateAll() {
+  var firstInvalid = null;
+  var fieldsToValidate = ['nombre', 'apellidos', 'codigoAlumno', 'documento', 'telefono', 'email', 'username', 'password'];
+  
+  fieldsToValidate.forEach(function(name) {
+    var input = getField(name);
+    if (input && (input.required || input.value.trim() !== '')) {
+      if (!validateField(input) && !firstInvalid) {
+        firstInvalid = input;
+      }
+    }
+  });
+  
+  if (firstInvalid) {
+    showClientError();
+  } else {
+    hideClientError();
+  }
+  return firstInvalid;
+}
+
+function mapServerErrorToField() {
+  if (!serverError) return;
+  var errorText = serverError.textContent.trim();
+  if (!errorText || errorText === 'Datos incorrectos. Revise los datos ingresados.') return;
+  
+  var mappedInput = null;
+  var message = errorText;
+  var errLower = errorText.toLowerCase();
+  
+  if (errLower.includes('dni') || errLower.includes('documento')) {
+    mappedInput = getField('documento');
+  } else if (errLower.includes('correo de acceso') || errLower.includes('username') || errLower.includes('usuario ya existe') || errLower.includes('acceso ya existe') || errLower.includes('acceso')) {
+    mappedInput = getField('username');
+  } else if (errLower.includes('email') || errLower.includes('correo institucional')) {
+    mappedInput = getField('email');
+  } else if (errLower.includes('telefono') || errLower.includes('teléfono')) {
+    mappedInput = getField('telefono');
+  } else if (errLower.includes('nombre')) {
+    mappedInput = getField('nombre');
+  } else if (errLower.includes('apellido')) {
+    mappedInput = getField('apellidos');
+  } else if (errLower.includes('contrase')) {
+    mappedInput = getField('password');
+  } else if (errLower.includes('codigo de alumno') || errLower.includes('código') || errLower.includes('alumno')) {
+    mappedInput = getField('codigoAlumno');
+  }
+  
+  if (mappedInput) {
+    validationStarted = true;
+    setError(mappedInput, message);
+    mappedInput.focus();
+  }
+}
+
+// Configurar restricciones de entrada (filtros de teclado)
+restrictInputToRegex(getField('nombre'), textoRegex, /[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g);
+restrictInputToRegex(getField('apellidos'), textoRegex, /[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g);
+restrictInputToRegex(getField('documento'), /^[0-9]$/, /[^0-9]/g);
+restrictInputToRegex(getField('telefono'), /^[0-9]$/, /[^0-9]/g);
+restrictInputToRegex(getField('codigoAlumno'), /^[0-9]$/, /[^0-9]/g);
+
+// Formatear nombres y apellidos a Title Case al perder el foco
+['nombre', 'apellidos'].forEach(function(name) {
+  var input = getField(name);
+  if (input) {
+    input.addEventListener('blur', function() {
+      if (this.value.trim() !== '') {
+        this.value = formatTitleCase(this.value);
+        if (validationStarted) {
+          validateField(this);
+          updateClientError();
+        }
+      }
+    });
+  }
+});
+
+// Sincronización inteligente de Email y Correo de acceso
+var emailInput = getField('email');
+var usernameInput = getField('username');
+
+if (emailInput && usernameInput) {
+  syncUsername = (emailInput.value.trim().toLowerCase() === usernameInput.value.trim().toLowerCase());
+  if (!syncUsername && emailInput.value.trim() !== '' && usernameInput.value.trim() !== '') {
+    syncLink.style.display = 'inline-block';
+  }
+
+  emailInput.addEventListener('input', function() {
+    this.value = this.value.replace(/\s/g, '').toLowerCase();
+    if (syncUsername) {
+      usernameInput.value = this.value;
+      if (validationStarted) {
+        validateField(usernameInput);
+        updateClientError();
+      }
+    }
+  });
+
+  usernameInput.addEventListener('input', function() {
+    this.value = this.value.replace(/\s/g, '').toLowerCase();
+    if (usernameInput.value !== emailInput.value) {
+      syncUsername = false;
+      if (emailInput.value.trim() !== '') {
+        syncLink.style.display = 'inline-block';
+      }
+    } else {
+      syncUsername = true;
+      syncLink.style.display = 'none';
+    }
+  });
+  
+  syncLink.addEventListener('click', function() {
+    syncUsername = true;
+    usernameInput.value = emailInput.value;
+    syncLink.style.display = 'none';
+    if (validationStarted) {
+      validateField(usernameInput);
+      updateClientError();
+    }
+  });
+}
+
+// Configurar oyentes de eventos de validación
+['nombre', 'apellidos', 'codigoAlumno', 'documento', 'telefono', 'email', 'username', 'password'].forEach(function(name) {
+  var input = getField(name);
+  if (input) {
+    input.addEventListener('input', function() {
+      hideServerError();
+      // Eliminar espacios en blanco donde no corresponden
+      if (name === 'email' || name === 'username') {
+        this.value = this.value.replace(/\s/g, '').toLowerCase();
+      }
+      if (!validationStarted) {
+        return;
+      }
+      validateField(input);
+      updateClientError();
+    });
+    input.addEventListener('blur', function() {
+      if (!validationStarted) {
+        return;
+      }
+      validateField(input);
+      updateClientError();
+    });
+  }
+});
+
+selectRol.addEventListener('change', function() {
+  hideServerError();
+  toggleCodigoAlumno();
+  if (!validationStarted) {
+    return;
+  }
+  var codInput = getField('codigoAlumno');
+  if (codInput && selectRol.value === 'ALUMNO') {
+    validateField(codInput);
+  }
+  updateClientError();
+});
+
+form.addEventListener('submit', function(e) {
+  validationStarted = true;
+  hideServerError();
+  var firstInvalid = validateAll();
+  if (firstInvalid) {
+    e.preventDefault();
+    showClientError();
+    
+    // Animación de shake en la tarjeta
+    var card = document.querySelector('.card');
+    if (card) {
+      card.classList.remove('shake-element');
+      void card.offsetWidth; // Disparar reflow
+      card.classList.add('shake-element');
+      setTimeout(function() {
+        card.classList.remove('shake-element');
+      }, 400);
+    }
+    
+    firstInvalid.focus();
+    return false;
+  }
+  
+  // Deshabilitar y mostrar estado de carga en el botón
+  var btnSubmit = document.getElementById('btnSubmit');
+  if (btnSubmit) {
+    btnSubmit.classList.add('btn-loading');
+    btnSubmit.disabled = true;
+  }
+});
+
+// Inicialización al cargar la página
+document.addEventListener('DOMContentLoaded', function() {
+  toggleCodigoAlumno();
+  mapServerErrorToField();
+});
+</script>
+</body>
+</html>

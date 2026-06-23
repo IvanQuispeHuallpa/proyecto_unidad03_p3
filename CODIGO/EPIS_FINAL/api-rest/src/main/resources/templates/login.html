@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Iniciar Sesion - API REST</title>
+</head>
+<body>
+    <h2>API REST - Iniciar Sesion</h2>
+    <form action="/login" method="post">
+        <div>
+            <label for="username">Correo institucional:</label>
+            <input type="text" id="username" name="username" required>
+        </div>
+        <div>
+            <label for="password">Contrasena:</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+        <div>
+            <button type="submit">Ingresar</button>
+        </div>
+        <div th:if="${param.error}" style="color:red;">Credenciales invalidas</div>
+        <div th:if="${param.logout}" style="color:green;">Sesion cerrada</div>
+    </form>
+</body>
+</html>
